@@ -67,6 +67,24 @@ export function calculateChangePercent(
   return ((current - previous) / previous) * 100;
 }
 
+const DAYS_PER_YEAR_COMPARISON = 364;
+const DAYS_PER_AVERAGE_MONTH = 365.25 / 12;
+
+// Scales a change over `days` days to the change over one year at the same
+// rate of growth.
+export function calculateYearlyChangePercent(
+  current: number | null,
+  previous: number | null,
+  days: number | null,
+): number | null {
+  const percent = calculateChangePercent(current, previous);
+  if (percent === null || days === null || days === DAYS_PER_YEAR_COMPARISON) {
+    return percent;
+  }
+  const ratio = 1 + percent / 100;
+  return (ratio ** (DAYS_PER_YEAR_COMPARISON / days) - 1) * 100;
+}
+
 export function formatNumber(num: number | null): string {
   if (num === null) {
     return '-';
@@ -157,10 +175,16 @@ export function computeStats(stats: PackageStats): ComputedPackageStats {
       stats.weeklyCurrent,
       stats.weeklyMonthAgo,
     ),
-    yearChangePercent: calculateChangePercent(
+    yearChangePercent: calculateYearlyChangePercent(
       stats.monthlyCurrent,
       stats.monthlyYearAgo,
+      stats.yearComparisonDays,
     ),
+    yearChangeMonths:
+      stats.yearComparisonDays !== null &&
+      stats.yearComparisonDays < DAYS_PER_YEAR_COMPARISON
+        ? Math.round(stats.yearComparisonDays / DAYS_PER_AVERAGE_MONTH)
+        : null,
     dataDelayDays: stats.dataDelayDays,
     estimatedDays: stats.estimatedDays,
   };

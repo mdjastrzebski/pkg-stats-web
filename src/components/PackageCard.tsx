@@ -38,11 +38,13 @@ export function PackageCard({
     computed.weekChangePercent !== null && computed.weekChangePercent < 0;
   const delayDays = computed.dataDelayDays;
   const estimatedDays = computed.estimatedDays;
+  const yearChangeMonths = computed.yearChangeMonths;
   const dataNotes = [
     delayDays > 0 &&
       `Delayed: ${delayDays} ${delayDays === 1 ? 'day' : 'days'}`,
     estimatedDays > 0 &&
       `Estimated: ${estimatedDays} ${estimatedDays === 1 ? 'day' : 'days'}`,
+    yearChangeMonths !== null && `Year: from ${yearChangeMonths} months`,
   ].filter(Boolean);
   const npmUrl = `https://www.npmjs.com/package/${packageName}?activeTab=versions`;
 
@@ -107,14 +109,23 @@ export function PackageCard({
       {dataNotes.length > 0 && (
         <details className="mt-4 text-xs text-right text-text-tertiary">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <span className="sr-only">Download data is incomplete: </span>
+            <span className="sr-only">Data notes: </span>
             {dataNotes.join(' · ')}
           </summary>
-          <p className="mt-2 text-left">
-            NPM reported zero downloads for some days. Missing recent days shift
-            all periods back to the last day with data; missing days in the last
-            30 days are estimated from the same weekday in nearby weeks.
-          </p>
+          {(delayDays > 0 || estimatedDays > 0) && (
+            <p className="mt-2 text-left">
+              NPM reported zero downloads for some days. Missing recent days
+              shift all periods back to the last day with data; missing days in
+              the last 30 days are estimated from the same weekday in nearby
+              weeks.
+            </p>
+          )}
+          {yearChangeMonths !== null && (
+            <p className="mt-2 text-left">
+              The package is less than a year old. The year change compares the
+              last 30 days with its first 30 days, scaled to one year.
+            </p>
+          )}
         </details>
       )}
     </div>
