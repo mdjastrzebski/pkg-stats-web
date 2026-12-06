@@ -17,21 +17,24 @@ const scheduler = new RequestScheduler({
 
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH = 30;
-const DAYS_PER_YEAR = 365;
-const DAYS_OFFSET_WEEK = DAYS_PER_WEEK - 1;
-const DAYS_OFFSET_MONTH = DAYS_PER_MONTH - 1;
-const DAYS_OFFSET_YEAR = DAYS_PER_YEAR - 1;
+
+// Month and year changes compare a recent window with the same window a month
+// or a year earlier. This tracks the current trend instead of averaging it over
+// a full month or year, which lags for packages that grow or fall quickly.
+// A 7-day window always holds each weekday once, so any offset works for it.
+// The 30-day window does not, so the year offset is a whole number of weeks
+// (52) to keep the same weekdays in both windows.
+const DAYS_MONTH_AGO = DAYS_PER_MONTH;
+const DAYS_YEAR_AGO = 52 * DAYS_PER_WEEK;
 
 // The NPM range API returns at most 18 months per request and silently drops
 // older days, so the full range is fetched in chunks that stay safely under
-// that limit (the shortest 18-month span is ~546 days). Two chunks cover the
-// full two-year range.
+// that limit (the shortest 18-month span is ~546 days).
 const MAX_DAYS_PER_REQUEST = 540;
 
 // Maximum number of most-recent days the stats windows can slide back when the
 // NPM API has not finalized those days yet (they report zero downloads or no
-// data at all). One extra week is fetched on top of two full years so the
-// shifted previous-year window still has complete data.
+// data at all).
 const MAX_DATA_DELAY_DAYS = 7;
 
 // Days immediately before the delay window used to confirm the package
@@ -54,6 +57,15 @@ const GAP_FILL_MAX_WEEKS = 4;
 // are roughly Poisson, so a real zero at this rate is ~e^-10 (0.005%) likely;
 // below it, the zero is kept as plausibly real.
 const GAP_FILL_MIN_ESTIMATE = 10;
+
+// Days to fetch: the year-ago month window, shifted back by the maximum data
+// delay, plus enough older days for gap filling to find same-weekday
+// neighbors at its start.
+const FETCH_DAYS =
+  DAYS_YEAR_AGO +
+  DAYS_PER_MONTH +
+  MAX_DATA_DELAY_DAYS +
+  GAP_FILL_MAX_WEEKS * DAYS_PER_WEEK;
 
 export interface DateRange {
   start: string;
@@ -81,7 +93,7 @@ function getYesterdayUtc(): Date {
 
 function getDataRanges(): DateRange[] {
   const end = getYesterdayUtc();
-  const start = addDays(end, -(DAYS_PER_YEAR * 2 + MAX_DATA_DELAY_DAYS - 1));
+  const start = addDays(end, -(FETCH_DAYS - 1));
 
   const ranges: DateRange[] = [];
   for (
@@ -218,26 +230,30 @@ function calculateStatsFromDailyData(
     return count;
   }
 
-  const currentWeekStart = addDays(currentEnd, -DAYS_OFFSET_WEEK);
-  const previousWeekEnd = addDays(currentWeekStart, -1);
-  const previousWeekStart = addDays(previousWeekEnd, -DAYS_OFFSET_WEEK);
+  // Sums the `length` days that end `daysBack` days before currentEnd.
+  function sumWindow(length: number, daysBack: number): number {
+    const end = addDays(currentEnd, -daysBack);
+    return sumRange(addDays(end, -(length - 1)), end);
+  }
 
-  const currentMonthStart = addDays(currentEnd, -DAYS_OFFSET_MONTH);
-  const previousMonthEnd = addDays(currentMonthStart, -1);
-  const previousMonthStart = addDays(previousMonthEnd, -DAYS_OFFSET_MONTH);
+  const currentMonthStart = addDays(currentEnd, -(DAYS_PER_MONTH - 1));
 
-  const currentYearStart = addDays(currentEnd, -DAYS_OFFSET_YEAR);
-  const previousYearEnd = addDays(currentYearStart, -1);
-  const previousYearStart = addDays(previousYearEnd, -DAYS_OFFSET_YEAR);
+  // A year-ago window that starts before the first download compares with a
+  // time when the package did not exist yet (fully or in part), which gives no
+  // value or a very large one. Skip the year change for such packages.
+  const yearAgoStart = addDays(currentMonthStart, -DAYS_YEAR_AGO);
+  const isYoungerThanYear =
+    firstActiveDay === undefined || toDayString(yearAgoStart) < firstActiveDay;
 
   return {
     name: packageName,
-    weeklyCurrent: sumRange(currentWeekStart, currentEnd),
-    weeklyPrevious: sumRange(previousWeekStart, previousWeekEnd),
-    monthlyCurrent: sumRange(currentMonthStart, currentEnd),
-    monthlyPrevious: sumRange(previousMonthStart, previousMonthEnd),
-    yearlyCurrent: sumRange(currentYearStart, currentEnd),
-    yearlyPrevious: sumRange(previousYearStart, previousYearEnd),
+    weeklyCurrent: sumWindow(DAYS_PER_WEEK, 0),
+    weeklyPrevious: sumWindow(DAYS_PER_WEEK, DAYS_PER_WEEK),
+    weeklyMonthAgo: sumWindow(DAYS_PER_WEEK, DAYS_MONTH_AGO),
+    monthlyCurrent: sumWindow(DAYS_PER_MONTH, 0),
+    monthlyYearAgo: isYoungerThanYear
+      ? null
+      : sumWindow(DAYS_PER_MONTH, DAYS_YEAR_AGO),
     dataDelayDays,
     estimatedDays: countEstimatedDays(currentMonthStart, currentEnd),
   };

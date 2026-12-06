@@ -43,6 +43,7 @@ export function PackageCard({
       `Delayed: ${delayDays} ${delayDays === 1 ? 'day' : 'days'}`,
     estimatedDays > 0 &&
       `Estimated: ${estimatedDays} ${estimatedDays === 1 ? 'day' : 'days'}`,
+    computed.isYoungerThanYear && 'Year: less than 1 year old',
   ].filter(Boolean);
   const npmUrl = `https://www.npmjs.com/package/${packageName}?activeTab=versions`;
 
@@ -107,14 +108,23 @@ export function PackageCard({
       {dataNotes.length > 0 && (
         <details className="mt-4 text-xs text-right text-text-tertiary">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <span className="sr-only">Download data is incomplete: </span>
+            <span className="sr-only">Data notes: </span>
             {dataNotes.join(' · ')}
           </summary>
-          <p className="mt-2 text-left">
-            NPM reported zero downloads for some days. Missing recent days shift
-            all periods back to the last day with data; missing days in the last
-            30 days are estimated from the same weekday in nearby weeks.
-          </p>
+          {(delayDays > 0 || estimatedDays > 0) && (
+            <p className="mt-2 text-left">
+              NPM reported zero downloads for some days. Missing recent days
+              shift all periods back to the last day with data; missing days in
+              the last 30 days are estimated from the same weekday in nearby
+              weeks.
+            </p>
+          )}
+          {computed.isYoungerThanYear && (
+            <p className="mt-2 text-left">
+              The package has less than a year of downloads, so there is no
+              month a year ago to compare with.
+            </p>
+          )}
         </details>
       )}
     </div>
