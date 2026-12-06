@@ -27,11 +27,6 @@ const DAYS_PER_MONTH = 30;
 const DAYS_MONTH_AGO = DAYS_PER_MONTH;
 const DAYS_YEAR_AGO = 52 * DAYS_PER_WEEK;
 
-// Minimum distance between the current month window and the package's first
-// full month of data to use that first month in place of a year-ago month
-// for a package that is not a year old yet (about 9 months).
-const MIN_YEAR_FALLBACK_DAYS = 39 * DAYS_PER_WEEK;
-
 // The NPM range API returns at most 18 months per request and silently drops
 // older days, so the full range is fetched in chunks that stay safely under
 // that limit (the shortest 18-month span is ~546 days).
@@ -243,33 +238,13 @@ function calculateStatsFromDailyData(
 
   const currentMonthStart = addDays(currentEnd, -(DAYS_PER_MONTH - 1));
 
-  // A year-ago window that starts before the first download compares with a
-  // time when the package did not exist yet. For a package that is nearly a
-  // year old, use its first full month of data in its place.
-  let yearComparisonDays: number | null = DAYS_YEAR_AGO;
-  const yearAgoStart = addDays(currentMonthStart, -DAYS_YEAR_AGO);
-  if (firstActiveDay && toDayString(yearAgoStart) < firstActiveDay) {
-    const firstMonthStart = new Date(`${firstActiveDay}T00:00:00Z`);
-    const daysSinceFirstMonth = Math.round(
-      (currentMonthStart.getTime() - firstMonthStart.getTime()) / 86_400_000,
-    );
-    yearComparisonDays =
-      daysSinceFirstMonth >= MIN_YEAR_FALLBACK_DAYS
-        ? daysSinceFirstMonth
-        : null;
-  }
-
   return {
     name: packageName,
     weeklyCurrent: sumWindow(DAYS_PER_WEEK, 0),
     weeklyPrevious: sumWindow(DAYS_PER_WEEK, DAYS_PER_WEEK),
     weeklyMonthAgo: sumWindow(DAYS_PER_WEEK, DAYS_MONTH_AGO),
     monthlyCurrent: sumWindow(DAYS_PER_MONTH, 0),
-    monthlyYearAgo:
-      yearComparisonDays === null
-        ? null
-        : sumWindow(DAYS_PER_MONTH, yearComparisonDays),
-    yearComparisonDays,
+    monthlyYearAgo: sumWindow(DAYS_PER_MONTH, DAYS_YEAR_AGO),
     dataDelayDays,
     estimatedDays: countEstimatedDays(currentMonthStart, currentEnd),
   };
