@@ -154,12 +154,12 @@ export function computeStats(stats: PackageStats): ComputedPackageStats {
       stats.weeklyPrevious,
     ),
     monthChangePercent: calculateChangePercent(
-      stats.monthlyCurrent,
-      stats.monthlyPrevious,
+      stats.weeklyCurrent,
+      stats.weeklyMonthAgo,
     ),
     yearChangePercent: calculateChangePercent(
-      stats.yearlyCurrent,
-      stats.yearlyPrevious,
+      stats.monthlyCurrent,
+      stats.monthlyYearAgo,
     ),
     dataDelayDays: stats.dataDelayDays,
     estimatedDays: stats.estimatedDays,

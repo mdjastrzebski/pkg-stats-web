@@ -10,16 +10,20 @@ export interface DownloadData {
 
 export interface PackageStats {
   name: string;
+  /** Downloads in the last 7 days of data. */
   weeklyCurrent: number;
+  /** Downloads in the 7 days before `weeklyCurrent`. */
   weeklyPrevious: number;
+  /** Downloads in the 7 days that end 4 weeks before `weeklyCurrent` ends. */
+  weeklyMonthAgo: number;
+  /** Downloads in the last 30 days of data. */
   monthlyCurrent: number;
-  monthlyPrevious: number;
-  yearlyCurrent: number;
-  yearlyPrevious: number;
+  /** Downloads in the 30 days that end 52 weeks before `monthlyCurrent` ends. */
+  monthlyYearAgo: number;
   /**
    * Number of most-recent days (up to 7) that report zero downloads or have no
    * data at all, indicating the NPM API has not finalized those days yet. All
-   * week/month/year windows are shifted back by this many days so comparisons
+   * windows are shifted back by this many days so comparisons
    * end on the last day with data. Always 0 for packages without an
    * established download history, where zero-download days are expected.
    */
@@ -35,8 +39,11 @@ export interface PackageStats {
 export interface ComputedPackageStats {
   packageName: string;
   currentWeekDownloads: number;
+  /** Last 7 days vs the 7 days before them. */
   weekChangePercent: number | null;
+  /** Last 7 days vs the same 7 days 4 weeks earlier. */
   monthChangePercent: number | null;
+  /** Last 30 days vs the same 30 days 52 weeks earlier. */
   yearChangePercent: number | null;
   dataDelayDays: number;
   estimatedDays: number;
