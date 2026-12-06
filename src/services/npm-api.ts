@@ -18,11 +18,13 @@ const scheduler = new RequestScheduler({
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH = 30;
 
-// Month and year changes compare a recent window with the same window shifted
-// back by a whole number of weeks (4 and 52), so both windows hold the same
-// weekdays. This tracks the current trend instead of averaging it over a full
-// month or year, which lags for packages that grow or fall quickly.
-const DAYS_MONTH_AGO = 4 * DAYS_PER_WEEK;
+// Month and year changes compare a recent window with the same window a month
+// or a year earlier. This tracks the current trend instead of averaging it over
+// a full month or year, which lags for packages that grow or fall quickly.
+// A 7-day window always holds each weekday once, so any offset works for it.
+// The 30-day window does not, so the year offset is a whole number of weeks
+// (52) to keep the same weekdays in both windows.
+const DAYS_MONTH_AGO = DAYS_PER_MONTH;
 const DAYS_YEAR_AGO = 52 * DAYS_PER_WEEK;
 
 // The NPM range API returns at most 18 months per request and silently drops

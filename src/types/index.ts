@@ -14,7 +14,7 @@ export interface PackageStats {
   weeklyCurrent: number;
   /** Downloads in the 7 days before `weeklyCurrent`. */
   weeklyPrevious: number;
-  /** Downloads in the 7 days that end 4 weeks before `weeklyCurrent` ends. */
+  /** Downloads in the 7 days that end 30 days before `weeklyCurrent` ends. */
   weeklyMonthAgo: number;
   /** Downloads in the last 30 days of data. */
   monthlyCurrent: number;
@@ -41,7 +41,7 @@ export interface ComputedPackageStats {
   currentWeekDownloads: number;
   /** Last 7 days vs the 7 days before them. */
   weekChangePercent: number | null;
-  /** Last 7 days vs the same 7 days 4 weeks earlier. */
+  /** Last 7 days vs the same 7 days 30 days earlier. */
   monthChangePercent: number | null;
   /** Last 30 days vs the same 30 days 52 weeks earlier. */
   yearChangePercent: number | null;
