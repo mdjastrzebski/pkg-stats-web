@@ -18,8 +18,11 @@ export interface PackageStats {
   weeklyMonthAgo: number;
   /** Downloads in the last 30 days of data. */
   monthlyCurrent: number;
-  /** Downloads in the 30 days that end 52 weeks before `monthlyCurrent` ends. */
-  monthlyYearAgo: number;
+  /**
+   * Downloads in the 30 days that end 52 weeks before `monthlyCurrent` ends.
+   * Null when that window starts before the package's first download.
+   */
+  monthlyYearAgo: number | null;
   /**
    * Number of most-recent days (up to 7) that report zero downloads or have no
    * data at all, indicating the NPM API has not finalized those days yet. All
@@ -45,6 +48,8 @@ export interface ComputedPackageStats {
   monthChangePercent: number | null;
   /** Last 30 days vs the same 30 days 52 weeks earlier. */
   yearChangePercent: number | null;
+  /** True when the package has less than a year of downloads to compare. */
+  isYoungerThanYear: boolean;
   dataDelayDays: number;
   estimatedDays: number;
 }

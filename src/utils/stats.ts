@@ -161,6 +161,7 @@ export function computeStats(stats: PackageStats): ComputedPackageStats {
       stats.monthlyCurrent,
       stats.monthlyYearAgo,
     ),
+    isYoungerThanYear: stats.monthlyYearAgo === null,
     dataDelayDays: stats.dataDelayDays,
     estimatedDays: stats.estimatedDays,
   };

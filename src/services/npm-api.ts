@@ -238,13 +238,22 @@ function calculateStatsFromDailyData(
 
   const currentMonthStart = addDays(currentEnd, -(DAYS_PER_MONTH - 1));
 
+  // A year-ago window that starts before the first download compares with a
+  // time when the package did not exist yet (fully or in part), which gives no
+  // value or a very large one. Skip the year change for such packages.
+  const yearAgoStart = addDays(currentMonthStart, -DAYS_YEAR_AGO);
+  const isYoungerThanYear =
+    firstActiveDay === undefined || toDayString(yearAgoStart) < firstActiveDay;
+
   return {
     name: packageName,
     weeklyCurrent: sumWindow(DAYS_PER_WEEK, 0),
     weeklyPrevious: sumWindow(DAYS_PER_WEEK, DAYS_PER_WEEK),
     weeklyMonthAgo: sumWindow(DAYS_PER_WEEK, DAYS_MONTH_AGO),
     monthlyCurrent: sumWindow(DAYS_PER_MONTH, 0),
-    monthlyYearAgo: sumWindow(DAYS_PER_MONTH, DAYS_YEAR_AGO),
+    monthlyYearAgo: isYoungerThanYear
+      ? null
+      : sumWindow(DAYS_PER_MONTH, DAYS_YEAR_AGO),
     dataDelayDays,
     estimatedDays: countEstimatedDays(currentMonthStart, currentEnd),
   };
